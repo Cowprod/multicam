@@ -22,7 +22,7 @@ function setup(role, extra) {
     download: (o, progress) => {calls.download.push(o); if (progress) progress({received: 100, verifying: true}); return Promise.resolve({received: 100, sha256: 'aa'});}
   };
   const deps = {
-    cfg: {deviceId: self, enabledSkills: [role === 'capture' ? 'capture' : 'storage']},
+    cfg: {deviceId: self, storage: role === 'storage' ? {mode: 'saf', treeUri: 'content://test/tree/storage'} : undefined, enabledSkills: [role === 'capture' ? 'capture' : 'storage']},
     sessionStore: () => ({list: () => Promise.resolve([session]), get: () => Promise.resolve(session)}),
     startService: () => ({selfDid: () => self, isRecording: () => false}),
     storageNative: () => ({defaultPath: () => '/media', systemPath: p => p}),

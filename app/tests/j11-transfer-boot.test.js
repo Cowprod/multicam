@@ -243,9 +243,9 @@ module.exports.register = function (h) {
     });
 
     it("B4. storage : offre reçue ⇒ téléchargement reprenable", async () => {
-      const takes = { [SID]: [{ takeNumber: 1, storages: [], settings: {} }] };
+      const takes = { [SID]: [{ takeNumber: 1, captures: [CAP], storages: [STO1], settings: {} }] };
       const { boot, native } = makeBoot({
-        cfg: { enabledSkills: ["storage"] }, takes,
+        cfg: { enabledSkills: ["storage"], storage: { mode: "saf", treeUri: "content://test/tree/storage" } }, takes,
         start: { view: { sid: SID, takeNumber: 1 }, self: STO1 }
       });
       boot.bind();
@@ -257,14 +257,15 @@ module.exports.register = function (h) {
       });
       assert.strictEqual(native.calls.download.length, 1);
       assert.strictEqual(native.calls.download[0].url, "http://10.0.0.5:8080/" + SID + "/1/seg00.mp4");
-      assert.strictEqual(native.calls.download[0].dest, "/data/app/MultiCam/" + SID + "/1/" + CAP + "/seg00.mp4");
+      assert.strictEqual(native.calls.download[0].treeUri, "content://test/tree/storage");
+      assert.strictEqual(native.calls.download[0].relPath, "MultiCam/" + SID + "/Take_001/Cam_01.mp4");
     });
 
     it("B4b. storage multi-Captures : destinations DISTINCTES pour un même rel (J14-B03)", async () => {
       const CAP2 = "cap-2";
-      const takes = { [SID]: [{ takeNumber: 1, storages: [], settings: {} }] };
+      const takes = { [SID]: [{ takeNumber: 1, captures: [CAP, CAP2], storages: [STO1], settings: {} }] };
       const { boot, native } = makeBoot({
-        cfg: { enabledSkills: ["storage"] }, takes,
+        cfg: { enabledSkills: ["storage"], storage: { mode: "saf", treeUri: "content://test/tree/storage" } }, takes,
         start: { view: { sid: SID, takeNumber: 1 }, self: STO1 }
       });
       boot.bind();
@@ -278,18 +279,18 @@ module.exports.register = function (h) {
       }
 
       assert.strictEqual(native.calls.download.length, 2, "un téléchargement par Capture");
-      const dests = native.calls.download.map((d) => d.dest);
+      const dests = native.calls.download.map((d) => d.relPath);
       assert.deepStrictEqual(dests, [
-        "/data/app/MultiCam/" + SID + "/1/" + CAP + "/videoTmp.mp4",
-        "/data/app/MultiCam/" + SID + "/1/" + CAP2 + "/videoTmp.mp4"
+        "MultiCam/" + SID + "/Take_001/Cam_01.mp4",
+        "MultiCam/" + SID + "/Take_001/Cam_02.mp4"
       ]);
       assert.notStrictEqual(dests[0], dests[1], "pas de collision de destination entre Captures");
     });
 
     it("B5. garde RECORDING : offre mise en attente puis rejouée après le Take", async () => {
-      const takes = { [SID]: [{ takeNumber: 1, storages: [], settings: {} }] };
+      const takes = { [SID]: [{ takeNumber: 1, captures: [CAP], storages: [STO1], settings: {} }] };
       const { boot, start, native, logs } = makeBoot({
-        cfg: { enabledSkills: ["storage"] }, takes,
+        cfg: { enabledSkills: ["storage"], storage: { mode: "saf", treeUri: "content://test/tree/storage" } }, takes,
         start: { view: { sid: SID, takeNumber: 1 }, self: STO1, recording: true }
       });
       boot.bind();

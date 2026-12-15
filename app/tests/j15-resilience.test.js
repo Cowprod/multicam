@@ -838,7 +838,8 @@ module.exports.register = function (h) {
 
     it("J15.39 file pleine → le compteur ne compte PAS les refus", async () => {
       const ctx = makeStorageBoot({
-        takes: [{ takeNumber: TAKE, storages: [] }], native: {},
+        cfg: { deviceId: STO1, enabledSkills: ["storage"], storage: { mode: "saf", treeUri: "content://test/tree/storage" } },
+        takes: [{ takeNumber: TAKE, captures: [CAP, "cap-2", "cap-3"], storages: [STO1] }], native: {},
         maxResumeQueue: 1,
         setTimeout: (fn) => { const t = { fn, unref() { return t; } }; return t; },
         clearTimeout: () => {}
