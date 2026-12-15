@@ -134,6 +134,36 @@ module.exports.register = function (h) {
       assert.strictEqual(Boot.roleFor({ enabledSkills: [] }), "");
     });
 
+    it("STOP SAF : annonce immédiatement le MP4 sans relance ni copie intermédiaire", async () => {
+      const name = "MultiCam_1700000000000_test.mp4";
+      const uri = "content://com.android.externalstorage.documents/tree/primary%3ADCIM/document/primary%3ADCIM%2F" + name;
+      const view = { sid: SID, takeNumber: 1, localStoppedTake: true, localStopInfo: { path: uri } };
+      const { boot, ws, native } = makeBoot({
+        takes: { [SID]: [{ takeNumber: 1, captures: [CAP], storages: [STO1], settings: { transferAuto: true } }] },
+        start: { view }
+      });
+      boot.bind();
+      await boot._onStartView(view);
+      await boot._onStartView(view);
+      const ready = ws.out.broadcast.filter(m => m.kind === "media_ready");
+      assert.strictEqual(ready.length, 1);
+      assert.strictEqual(ready[0].extra.files[0].rel, name);
+      assert.deepStrictEqual(native.calls.sha256, [uri]);
+      assert.strictEqual(native.calls.serveRegister[0].files[0].path, uri);
+      assert.strictEqual(native.calls.stage.length, 0);
+    });
+
+    it("STOP : un nom sans extension .mp4 valide ne déclenche aucune annonce", async () => {
+      for (const path of ["file:///clips/videoXmp4", "file:///clips/video.mp4.tmp", "file:///clips/.mp4"]) {
+        const view = { sid: SID, takeNumber: 1, localStoppedTake: true, localStopInfo: { path } };
+        const { boot, ws, native } = makeBoot({ start: { view } });
+        boot.bind();
+        await boot._onStartView(view);
+        assert.strictEqual(native.calls.sha256.length, 0);
+        assert.strictEqual(ws.out.broadcast.filter(m => m.kind === "media_ready").length, 0);
+      }
+    });
+
     it("B2. capture : STOP ⇒ SHA-256, serveur et media_ready (une seule fois)", async () => {
       const takes = { [SID]: [{ takeNumber: 1, storages: [], settings: { transferAuto: true } }] };
       const { boot, ws, native, logs } = makeBoot({

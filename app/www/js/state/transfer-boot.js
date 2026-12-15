@@ -175,7 +175,7 @@
       var path = (info && info.path) || (v && v.localStopInfo && v.localStopInfo.path) || "";
       if (!path) return [];
       var name = baseName(path);
-      if (!name || !/^[^\\/]+\\.mp4$/i.test(name)) return [];
+      if (!name || !/^[^\\/]+\.mp4$/i.test(name)) return [];
       return [{ rel: name, segmentIndex: 0, path: path }];
     }
 
