@@ -62,9 +62,8 @@
   function displaySkills(row) {
     var attributable = (global.MultiCamSessionModel && global.MultiCamSessionModel.VALID_ROLES)
       || ["capture", "storage"];
-    return ((row && row.enabledSkills) || []).filter(function (sk) {
-      return attributable.indexOf(sk) >= 0;
-    });
+    var enabled = (row && row.enabledSkills) || [];
+    return attributable.filter(function (role) { return enabled.indexOf(role) >= 0; });
   }
 
   /* Preserve live <img> nodes across liveness refreshes and the 5s tick.
@@ -286,21 +285,22 @@
       removeBtn.classList.add("d-none");
     }
     nameEl.textContent = humanName(deviceRow);
-    metaEl.textContent = displaySkills(deviceRow).join(" · ") || "Aucune skill annoncée";
-
-    /* La modal ne propose QUE les rôles couverts par les skills annoncées. */
     var enabled = deviceRow.enabledSkills || [];
-    var currentRoles = member ? (member.sessionRoles || []) : [];
-    var html = (global.MultiCamSessionModel.VALID_ROLES || ["capture", "storage"]).map(function (role) {
-      if (enabled.indexOf(role) < 0) return ""; /* jamais proposé si non annoncé */
+    var available = displaySkills(deviceRow);
+    metaEl.textContent = available.join(" · ") || "Aucune skill annoncée";
+
+    // Defaults apply only when adding. Editing must preserve the member's choices.
+    var currentRoles = member ? (member.sessionRoles || [])
+      : available.filter(function (role) { return role === "capture" || available.length === 1; });
+    var html = available.map(function (role) {
       var checked = currentRoles.indexOf(role) >= 0 ? " checked" : "";
       return '<label class="cap member-role-option' + (checked ? " checked" : "") + '">'
         + '<input type="checkbox" data-role="' + esc(role) + '"' + checked + '> '
         + (role === "capture" ? "Capture" : "Storage") + "</label>";
     }).join("");
-    var anyProposable = html.indexOf("type=\"checkbox\"") >= 0;
+    var anyProposable = available.length > 0;
     rolesEl.innerHTML = anyProposable ? html : '<div class="small muted">Aucun rôle n\'est proposable pour ce device (skills non annoncées).</div>';
-    saveBtn.disabled = !anyProposable;
+    saveBtn.disabled = selectedRoles().length === 0;
     byId("mmHint").textContent = anyProposable
       ? "Au moins un rôle requis. Les rôles non annoncés sont ignorés."
       : "Impossible d'ajouter ce device : aucun rôle de session ne correspond à ses skills.";
